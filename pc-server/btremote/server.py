@@ -46,8 +46,9 @@ def open_rfcomm_listener(channel: int):
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     except OSError:
         pass
+    bind_addr = getattr(socket, "BDADDR_ANY", "00:00:00:00:00:00")
     try:
-        sock.bind(("", channel))
+        sock.bind((bind_addr, channel))
         sock.listen(1)
     except OSError:
         sock.close()

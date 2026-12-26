@@ -2,13 +2,14 @@ import queue
 import socket
 import time
 import unittest
+from unittest import mock
 
 from helpers import FakeBackend, FakeSystem, make_dispatcher
 from btremote import protocol
 from btremote.actions import Dispatcher
 from btremote.auth import AuthManager
 from btremote.config import Config
-from btremote.server import RfcommServer, Session, ServerEvent
+from btremote.server import RfcommServer, Session, ServerEvent, open_rfcomm_listener
 
 ADDR = "AA:BB:CC:DD:EE:01"
 OTHER_ADDR = "AA:BB:CC:DD:EE:02"
@@ -445,6 +446,42 @@ class RfcommServerTests(unittest.TestCase):
         self.assertFalse(server.listening)
         peer.expect_eof(timeout=3.0)
         self.assertEqual(events[-1].kind, "stopped")
+
+
+class OpenRfcommListenerTests(unittest.TestCase):
+    def test_listener_binds_to_bdaddr_any_not_empty_string(self):
+        from btremote import server as server_module
+
+        fake_sock = mock.MagicMock()
+        with mock.patch.object(server_module.socket, "socket", return_value=fake_sock) as sock_cls, \
+                mock.patch.object(server_module.socket, "AF_BLUETOOTH", 31, create=True), \
+                mock.patch.object(server_module.socket, "BTPROTO_RFCOMM", 3, create=True):
+            result = open_rfcomm_listener(7)
+
+        self.assertIs(result, fake_sock)
+        sock_cls.assert_called_once_with(31, socket.SOCK_STREAM, 3)
+        fake_sock.setsockopt.assert_called_once_with(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        fake_sock.bind.assert_called_once_with(("00:00:00:00:00:00", 7))
+        self.assertEqual(
+            fake_sock.bind.call_args[0][0],
+            (getattr(socket, "BDADDR_ANY", "00:00:00:00:00:00"), 7),
+        )
+        self.assertNotEqual(fake_sock.bind.call_args[0][0][0], "")
+        fake_sock.listen.assert_called_once_with(1)
+
+    def test_listener_closes_socket_when_bind_fails(self):
+        from btremote import server as server_module
+
+        fake_sock = mock.MagicMock()
+        fake_sock.bind.side_effect = OSError("bad bluetooth address")
+        with mock.patch.object(server_module.socket, "socket", return_value=fake_sock), \
+                mock.patch.object(server_module.socket, "AF_BLUETOOTH", 31, create=True), \
+                mock.patch.object(server_module.socket, "BTPROTO_RFCOMM", 3, create=True):
+            with self.assertRaises(OSError):
+                open_rfcomm_listener(7)
+
+        fake_sock.close.assert_called_once_with()
+        fake_sock.listen.assert_not_called()
 
 
 if __name__ == "__main__":
