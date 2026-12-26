@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Simple white remote control body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M42,26h24v56h-24z" />
+    <!-- Screen bar -->
+    <path
+        android:fillColor="#2563EB"
+        android:pathData="M47,34h14v5h-14z" />
+    <!-- Round buttons -->
+    <path
+        android:fillColor="#2563EB"
+        android:pathData="M54,49a4,4 0,1 0,0 8a4,4 0,1 0,0 -8z" />
+    <path
+        android:fillColor="#2563EB"
+        android:pathData="M54,63a4,4 0,1 0,0 8a4,4 0,1 0,0 -8z" />
+</vector>
